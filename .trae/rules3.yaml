@@ -1,0 +1,262 @@
+# AreYouDie Minecraft Hybrid Plugin - TraeAI 开发规则
+# 版本: 1.0.0
+# 最后更新: 2024-01-12
+
+## 一、项目核心信息
+project:
+  name: "AreYouDie"
+  type: "Minecraft跨代理/服务端混合插件"
+  description: "创建一个Web API服务，监听可配置端口，响应存活状态检测"
+  package: "cn.cyanbukkit.areyoudie"
+  output: "AreYouDie-版本.jar"
+
+## 二、技术栈配置
+tech_stack:
+  language: "Java"
+  java_version: "17"
+  java_home: "C:\\Program Files\\Java\\jdk-17"  # 绝对路径，禁止在开发设备测试指令
+  build_tool: "Gradle Kotlin DSL (build.gradle.kts)"
+  gradle_version: "8.5+"
+
+## 三、核心兼容性
+compatibility:
+  velocity:
+    enabled: true
+    main_class: "cn.cyanbukkit.areyoudie.velocity.Main"
+    api_version: "3.2.0-SNAPSHOT"
+  spigot:
+    enabled: true
+    main_class: "cn.cyanbukkit.areyoudie.spigot.Main"
+    api_version: "1.18.2-R0.1-SNAPSHOT"
+    minecraft_version: "1.18.2+"
+  bungee:
+    enabled: true
+    main_class: "cn.cyanbukkit.areyoudie.bungee.Main"
+    api_version: "1.20-R0.2-SNAPSHOT"
+
+## 四、多模块项目结构
+modules:
+  structure:
+    - name: "common"
+      description: "共享代码模块 - Web API核心逻辑、配置类、工具类"
+      package: "cn.cyanbukkit.areyoudie.common"
+      
+    - name: "velocity"
+      description: "Velocity核心适配模块"
+      package: "cn.cyanbukkit.areyoudie.velocity"
+      plugin_file: "velocity-plugin.json"
+      
+    - name: "spigot"
+      description: "Spigot核心适配模块"
+      package: "cn.cyanbukkit.areyoudie.spigot"
+      plugin_file: "plugin.yml"
+      
+    - name: "bungee"
+      description: "BungeeCord核心适配模块"
+      package: "cn.cyanbukkit.areyoudie.bungee"
+      plugin_file: "bungee.yml"
+
+## 五、依赖管理配置
+dependencies:
+  repositories:
+    - name: "cyanbukkit-nexus"
+      url: "https://nexus.cyanbukkit.cn/repository/maven-public/"
+    - name: "elmakers"
+      url: "https://maven.elmakers.com/repository"
+    - name: "papermc"
+      url: "https://repo.papermc.io/repository/maven-public/"
+    - name: "spigotmc"
+      url: "https://hub.spigotmc.org/nexus/content/repositories/snapshots/"
+  
+  # Gradle依赖示例（build.gradle.kts）
+  gradle_dependencies: |
+    // Velocity API
+    compileOnly("com.velocitypowered:velocity-api:3.2.0-SNAPSHOT")
+    annotationProcessor("com.velocitypowered:velocity-api:3.2.0-SNAPSHOT")
+    
+    // Spigot API
+    compileOnly("org.spigotmc:spigot-api:1.18.2-R0.1-SNAPSHOT")
+    
+    // BungeeCord API
+    compileOnly("net.md-5:bungeecord-api:1.20-R0.2-SNAPSHOT")
+    
+    // Web API依赖
+    implementation("com.sparkjava:spark-core:2.9.4")  # 轻量级Web框架
+    
+    // 配置管理
+    implementation("org.yaml:snakeyaml:2.2")
+    
+    // Lombok（可选）
+    compileOnly("org.projectlombok:lombok:1.18.30")
+    annotationProcessor("org.projectlombok:lombok:1.18.30")
+
+## 六、配置文件规范
+config:
+  file_name: "config.yml"
+  structure:
+    server:
+      port: 25575  # Web API监听端口，可修改
+      host: "0.0.0.0"
+    message:
+      response: "我还活着！"  # API响应消息
+    logging:
+      enabled: true
+      level: "INFO"
+
+## 七、核心功能实现要求
+features:
+  main_feature:
+    name: "Web API存活检测服务"
+    description: |
+      1. 插件启动时读取config.yml中的port配置
+      2. 在指定端口启动嵌入式Web服务器
+      3. 提供GET /areyoudie 端点
+      4. 访问时返回JSON: {"status": "alive", "message": "我还活着！", "server_type": "velocity|spigot|bungee"}
+      5. 插件卸载时关闭Web服务器
+    
+    implementation_notes:
+      - "禁止使用javax.servlet，使用SparkJava轻量级框架"
+      - "Web服务必须在独立线程运行，避免阻塞主线程"
+      - "端口绑定失败时记录错误但不阻止插件加载"
+      - "所有核心模块共享common模块的Web服务逻辑"
+
+## 八、包结构规范
+package_structure: |
+  src/main/java/
+  └── cn/cyanbukkit/areyoudie/
+      ├── common/
+      │   ├── config/          # 配置管理
+      │   │   └── ConfigManager.java
+      │   ├── webapi/          # Web API服务
+      │   │   └── WebServer.java
+      │   └── utils/           # 工具类
+      │       └── LoggerUtil.java
+      │
+      ├── velocity/
+      │   ├── Main.java        # Velocity插件入口
+      │   └── VelocityEventListener.java
+      │
+      ├── spigot/
+      │   ├── Main.java        # Spigot插件入口
+      │   └── SpigotEventListener.java
+      │
+      └── bungee/
+          ├── Main.java        # Bungee插件入口
+          └── BungeeEventListener.java
+
+## 九、插件描述文件模板
+plugin_files:
+  velocity_plugin_json: |
+    {
+      "id": "areyoudie",
+      "name": "AreYouDie",
+      "version": "${version}",
+      "main": "cn.cyanbukkit.areyoudie.velocity.Main",
+      "authors": ["CyanBukkit"],
+      "dependencies": []
+    }
+  
+  spigot_plugin_yml: |
+    name: AreYouDie
+    version: ${version}
+    main: cn.cyanbukkit.areyoudie.spigot.Main
+    author: CyanBukkit
+    api-version: 1.18
+    depend: []
+  
+  bungee_yml: |
+    name: AreYouDie
+    version: ${version}
+    main: cn.cyanbukkit.areyoudie.bungee.Main
+    author: CyanBukkit
+    depend: []
+
+## 十、构建与编译规范
+build:
+  tool: "Gradle"
+  gradle_tasks:
+    - "clean"
+    - "shadowJar"  # 使用shadowJar插件打包所有依赖
+    
+  output:
+    file: "AreYouDie-版本.jar"
+    location: "build/libs/"
+    requirements: "单个JAR包含所有依赖，可在任意核心加载"
+  
+  java_compilation:
+    sourceCompatibility: "17"
+    targetCompatibility: "17"
+    encoding: "UTF-8"
+    
+  shadow_jar_config: |
+    // build.gradle.kts根模块配置
+    plugins {
+        kotlin("jvm") version "1.9.0"
+        id("com.github.johnrengelman.shadow") version "8.1.1"
+    }
+    
+    tasks.shadowJar {
+        archiveBaseName.set("AreYouDie")
+        archiveClassifier.set("")
+        mergeServiceFiles()
+        relocate("spark", "cn.cyanbukkit.areyoudie.libs.spark")
+    }
+
+## 十一、开发环境操作规范
+development:
+  constraints:
+    - "禁止在开发设备执行任何服务器启动/测试指令"
+    - "所有编译操作必须在临时环境执行"
+    - "使用Gradle Wrapper确保构建一致性"
+  
+  actions:
+    compile: "./gradlew shadowJar"
+    clean: "./gradlew clean"
+    build: "./gradlew build"
+    
+  environment:
+    temp_workspace: "./build/temp/"
+    java_home_path: "C:\\Program Files\\Java\\jdk-17"
+
+## 十二、代码编写规范
+coding_standards:
+  core_principle: "所有核心特定代码必须隔离在各自模块，common模块必须完全核心无关"
+  
+  rules:
+    1. "禁止使用核心特定的API在common模块"
+    2. "使用接口定义通用行为，在各核心模块实现"
+    3. "Web服务代码必须放在common模块"
+    4. "日志统一使用common模块的LoggerUtil"
+    5. "配置加载在common模块，各核心调用"
+    6. "所有模块使用相同的配置结构"
+  
+  example_pattern: |
+    // common模块接口
+    public interface PluginBootstrap {
+        void onEnable();
+        void onDisable();
+        String getServerType();
+    }
+    
+    // 各核心实现此接口
+
+## 十三、TraeAI开发流程建议
+trae_workflow:
+  step_1: "创建多模块Gradle项目结构"
+  step_2: "配置根build.gradle.kts和settings.gradle.kts"
+  step_3: "在common模块实现Web API核心逻辑"
+  step_4: "在common模块实现配置管理"
+  step_5: "为每个核心模块创建Main类和插件描述文件"
+  step_6: "在核心模块中调用common的Web服务"
+  step_7: "配置ShadowJar插件打包"
+  step_8: "执行编译生成最终JAR"
+
+## 十四、关键注意事项
+important_notes:
+  - "Web服务器端口默认25575，必须在config.yml可配置"
+  - "插件加载时启动Web服务，卸载时关闭"
+  - "单个JAR必须能在Velocity/Spigot/Bungee任意环境加载"
+  - "不要包含任何测试代码或示例命令"
+  - "API响应必须是JSON格式"
+  - "所有依赖必须shade到JAR内部，避免冲突"
+  - "使用SparkJava 2.9.4版本确保Java 17兼容"

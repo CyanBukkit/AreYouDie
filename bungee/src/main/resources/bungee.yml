@@ -1,0 +1,5 @@
+name: AreYouDie
+version: 1.0.0
+main: cn.cyanbukkit.areyoudie.bungee.Main
+author: CyanBukkit
+depend: []
