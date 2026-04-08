@@ -1,0 +1,7 @@
+server:
+  port: 25575
+  host: "0.0.0.0"
+message:
+  response: "我还活着！"
+logging:
+  enabled: true

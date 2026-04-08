@@ -1,0 +1,6 @@
+name: AreYouDie
+version: 1.0.0
+main: cn.cyanbukkit.areyoudie.spigot.Main
+author: CyanBukkit
+api-version: 1.18
+depend: []
